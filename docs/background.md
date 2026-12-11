@@ -1,4 +1,7 @@
-# bcast-monitor: context for Claude Code
+# Background and design notes
+
+Why this monitor exists, what it measures and how it is built. Useful for anyone
+(human or tool) working on the code.
 
 ## Background (incident)
 - Environment: ESXi 8 hosts on blade servers, vDS with NSX prepared (vdr port present).
@@ -35,7 +38,7 @@ s(){ net-stats -l | awk '$2==5{print $1,$4,$6}' | while read p sw n; do vsish -e
 - NSX segment security profile **rate limits** (Rx/Tx broadcast/multicast pps) for lab segments.
 - vDS traffic shaping is only a weak backstop (it limits bandwidth, not pps).
 
-## This repo: bcast-monitor
+## Design: bcast-monitor
 A Docker container that polls **vCenter real-time perf counters** (20 s samples, per vNIC instance =
 device key such as "4000") via pyVmomi, using a read-only account. No SSH to the ESXi hosts.
 - Counters used: `net.broadcastTx.summation`, `net.broadcastRx.summation`
@@ -58,12 +61,12 @@ device key such as "4000") via pyVmomi, using a read-only account. No SSH to the
   `EXCLUDE_NETWORKS` are regexes.
 - CLI: `--once` prints the top-25 TX/RX table; `--test-notify` sends a test message.
 
-Files: `monitor.py` (all logic), `Dockerfile` (python:3.14-slim, non-root), `docker-compose.yml`,
-`.env.example` (all settings documented; comments on their own lines), `README.md`, `requirements.txt`.
+Files: `monitor.py` (all logic), `Dockerfile` (python:3.15-slim, non-root, installs from `uv.lock`), `compose.yaml`,
+`.env.example` (all settings documented; comments on their own lines), `README.md`, `pyproject.toml` + `uv.lock`.
 
 ## Status
 - Image: `ghcr.io/steiner-dominik/vmware-broadcast-monitor` (amd64+arm64), published by
-  `.github/workflows/publish.yml` on `v*` tags (tag must match `__version__` in `monitor.py`).
+  `.github/workflows/release.yml` when a GitHub release (CalVer `YYYY.M.N`) is published.
   `ci.yml` runs `ruff check`, `pytest` (tests/test_detection.py, incident-shaped data) and a build.
 - Tested live (2026-10-20) with the container against two lab vCenters (8.0.3 with ~180 VMs /
   ~370 vNICs, and 9.1 with ~60 VMs): `--once`, the polling loop
