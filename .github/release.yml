@@ -1,4 +1,5 @@
-# Categories for GitHub's generated release notes (gh release create --generate-notes).
+# Categories for GitHub's generated release notes. Labels are set from the
+# Conventional-Commit PR title (pr-title workflow) and by Dependabot.
 changelog:
   categories:
     - title: ✨ Features

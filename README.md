@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/steiner-dominik/vmware-broadcast-monitor/actions/workflows/ci.yml/badge.svg)](https://github.com/steiner-dominik/vmware-broadcast-monitor/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/steiner-dominik/vmware-broadcast-monitor)](https://github.com/steiner-dominik/vmware-broadcast-monitor/releases)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/steiner-dominik/vmware-broadcast-monitor/badge)](https://scorecard.dev/viewer/?uri=github.com/steiner-dominik/vmware-broadcast-monitor)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Container](https://img.shields.io/badge/ghcr.io-container-blue)](https://github.com/steiner-dominik/vmware-broadcast-monitor/pkgs/container/vmware-broadcast-monitor)
 
@@ -120,11 +121,11 @@ The defaults (TX 500 / RX 1000 pps) sit well clear of both.
 ## 🏷️ Versioning & releases
 
 Releases use **calendar versioning** `YYYY.M.N`, e.g. `2026.12.0`: year, month and a
-counter within the month (releases before December 2026 used `v1.0.x`). Publishing a
-GitHub release runs the tests and pushes the multi-arch image with the tags
-`<version>`, `<year>.<month>` and `latest`, including SBOM and build provenance (see
-[release.yml](.github/workflows/release.yml)). Changes are listed in the
-[changelog](CHANGELOG.md).
+counter within the month. **Actions → Release → Run workflow** cuts the next version
+from `main` (publishing a release in the GitHub UI works too); the tests run against the
+tag, then the multi-arch image is pushed to GHCR as `<version>`, `<year>.<month>` and
+`latest`, with SBOM and build provenance (see [release.yml](.github/workflows/release.yml)).
+Releases before December 2026 used `v1.0.x`. Changes are listed in the [changelog](CHANGELOG.md) and the GitHub release notes.
 
 ## 🔒 Security
 
@@ -146,8 +147,7 @@ uv run python monitor.py --once   # needs VC_* in the environment
 Dependencies live in `pyproject.toml` and are locked in `uv.lock`; Dependabot keeps
 them current and patch/minor updates merge automatically once CI is green.
 
-To release: merge everything to `main`, then
-`gh release create 2026.12.0 --generate-notes --title 2026.12.0`.
+Background, incident and design notes: [docs/background.md](docs/background.md).
 
 ## ❤️ Support the project
 

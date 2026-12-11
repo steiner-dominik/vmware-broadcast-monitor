@@ -17,7 +17,9 @@ All notable changes to this project. Versions follow CalVer `YYYY.M.N`
 - Release images get SBOM and build-provenance attestations.
 - CI: multi-arch image build and gitleaks secret scan on every change.
 - Dependabot patch/minor updates merge automatically once CI is green.
-- `SECURITY.md`.
+- Release button (Actions → Release) cuts the next CalVer version.
+- OpenSSF Scorecard, monthly GHCR cleanup (dry run), `SECURITY.md`.
+- Background and design notes moved from `CLAUDE.md` to `docs/background.md`.
 
 ## 1.0.1 — 2026-11-06
 ### Changed
