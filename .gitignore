@@ -9,3 +9,7 @@ __pycache__/
 .env
 pw_*
 *.pem
+.env.*
+!.env.example
+secrets/
+.claude/

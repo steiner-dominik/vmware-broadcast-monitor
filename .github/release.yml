@@ -1,0 +1,11 @@
+# Categories for GitHub's generated release notes (gh release create --generate-notes).
+changelog:
+  categories:
+    - title: ✨ Features
+      labels: [feat, enhancement]
+    - title: 🐛 Fixes
+      labels: [fix, bug]
+    - title: 📦 Dependencies
+      labels: [dependencies]
+    - title: 🧹 Other
+      labels: ["*"]

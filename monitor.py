@@ -31,7 +31,8 @@ import requests
 from pyVim.connect import Disconnect, SmartConnect
 from pyVmomi import vim, vmodl
 
-__version__ = "1.0.1"
+# Set by the image build from the release tag (CalVer YYYY.M.N); "dev" when run from source.
+__version__ = os.environ.get("APP_VERSION", "dev")
 
 log = logging.getLogger("bcast-monitor")
 

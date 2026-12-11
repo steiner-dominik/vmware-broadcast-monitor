@@ -10,3 +10,5 @@ pw_*
 .ruff_cache
 .pytest_cache
 __pycache__
+secrets
+.claude

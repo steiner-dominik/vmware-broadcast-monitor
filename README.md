@@ -1,9 +1,35 @@
-# bcast-monitor
+# 📡 VMware Broadcast Monitor
 
-Watches vSphere for broadcast storms and VM-internal bridging loops and alerts via
-Telegram and/or Slack.
+[![CI](https://github.com/steiner-dominik/vmware-broadcast-monitor/actions/workflows/ci.yml/badge.svg)](https://github.com/steiner-dominik/vmware-broadcast-monitor/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/steiner-dominik/vmware-broadcast-monitor)](https://github.com/steiner-dominik/vmware-broadcast-monitor/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![Container](https://img.shields.io/badge/ghcr.io-container-blue)](https://github.com/steiner-dominik/vmware-broadcast-monitor/pkgs/container/vmware-broadcast-monitor)
 
-## How it works
+[![GitHub Sponsors](https://img.shields.io/badge/GitHub%20Sponsors-%E2%9D%A4-EA4AAA?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/steiner-dominik)
+[![Ko-fi](https://img.shields.io/badge/Ko--fi-donate-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/dominik_steiner)
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/dominik.st)
+
+**Watches vSphere for broadcast storms and VM-internal bridging loops and alerts via
+Telegram and/or Slack.**
+
+`bcast-monitor` is a small container that polls vCenter's real-time network counters
+with a read-only account, tells the VM that *causes* a storm apart from the VMs that
+only *suffer* from it, and notifies you within a minute or two.
+
+---
+
+## ✨ Features
+
+- Detects **broadcast sources** (high TX) and **broadcast storms** (many vNICs with high RX) per portgroup.
+- Flags a likely **in-guest bridge or loop** when two vNICs of one VM send on the same network.
+- Names the suspected source VM, or says the source is outside this vCenter.
+- Alert lifecycle: one alert, reminders while it lasts, a "resolved" message afterwards.
+- Alerts when vCenter itself cannot be polled.
+- Telegram (incl. forum topics) and Slack, one or both.
+- One **read-only** vCenter account; no SSH to the ESXi hosts.
+- Multi-arch image (amd64, arm64), runs as non-root.
+
+## 🔍 How it works
 
 Every `POLL_INTERVAL` seconds the container reads the vCenter **real-time**
 performance counters (20 s samples) for every vNIC of every powered-on VM:
@@ -29,7 +55,7 @@ a "resolved" message after `RESOLVE_POLLS` quiet polls.
 
 No SSH to the ESXi hosts is needed. One read-only vCenter account covers all hosts.
 
-## Setup
+## 🚀 Quick start (Docker)
 
 1. **vCenter account**: create a user with the built-in **Read-only** role on the
    vCenter root (propagate).
@@ -38,8 +64,8 @@ No SSH to the ESXi hosts is needed. One read-only vCenter account covers all hos
    `https://api.telegram.org/bot<TOKEN>/getUpdates` (group IDs are negative).
 3. **Slack (optional)**: create an incoming webhook and set `SLACK_WEBHOOK_URL`.
 4. Configure and start. The image is published for amd64 and arm64 as
-   `ghcr.io/steiner-dominik/vmware-broadcast-monitor` (tags `latest` and the release
-   version, e.g. `1.0.0`), so the monitoring host only needs `docker-compose.yml` and `.env`:
+   `ghcr.io/steiner-dominik/vmware-broadcast-monitor` (tags `latest`, the release
+   version, e.g. `2026.12.0`, and the month, e.g. `2026.12`), so the monitoring host only needs `compose.yaml` and `.env`:
 
 ```sh
 cp .env.example .env      # fill in VC_* and TELEGRAM_* / SLACK_*
@@ -59,7 +85,12 @@ docker run -d --name bcast-monitor --restart unless-stopped --env-file .env \
 
 To build from source instead, run `docker compose build`.
 
-## Tuning
+## ⚙️ Configuration
+
+All settings are environment variables, documented with their defaults in
+[`.env.example`](.env.example).
+
+### Tuning
 
 Values seen in a lab incident: the normal baseline is about 5–15 bcast pps per
 vNIC. During an in-guest bridging loop it was about 3700–4000 pps on every vNIC in the VLAN.
@@ -76,7 +107,7 @@ The defaults (TX 500 / RX 1000 pps) sit well clear of both.
   and `MIN_HOT_SAMPLES=2`.
 * `INCLUDE_MULTICAST=true` adds multicast to both counters (mDNS/SSDP loops).
 
-## Limits
+## ⚠️ Limits
 
 * Only VMs registered in this vCenter are seen. Host vmkernel ports and storms that
   originate in the physical network show up only as an RX storm with no VM source.
@@ -86,13 +117,54 @@ The defaults (TX 500 / RX 1000 pps) sit well clear of both.
 * This only detects storms. Prevention still needs Forged Transmits = Reject on
   shared portgroups, plus storm-control / CoPP on the physical switches.
 
-## Development
+## 🏷️ Versioning & releases
+
+Releases use **calendar versioning** `YYYY.M.N`, e.g. `2026.12.0`: year, month and a
+counter within the month (releases before December 2026 used `v1.0.x`). Publishing a
+GitHub release runs the tests and pushes the multi-arch image with the tags
+`<version>`, `<year>.<month>` and `latest`, including SBOM and build provenance (see
+[release.yml](.github/workflows/release.yml)). Changes are listed in the
+[changelog](CHANGELOG.md).
+
+## 🔒 Security
+
+The monitor only needs a **read-only** vCenter account and makes outbound connections
+only (vCenter, Telegram, Slack). Keep TLS verification on and use `VC_CA_FILE` for your
+own CA. See [SECURITY.md](SECURITY.md) for how to report a vulnerability.
+
+## 🛠️ Development
+
+Requires [uv](https://docs.astral.sh/uv/).
 
 ```sh
-pip install -r requirements.txt -r requirements-dev.txt
-ruff check . && pytest -q
+uv sync                     # Python 3.15 + dependencies from uv.lock
+uv run ruff check .
+uv run pytest -q
+uv run python monitor.py --once   # needs VC_* in the environment
 ```
 
-Releases: bump `__version__` in `monitor.py`, then push a matching tag (`git tag v1.0.1 && git push --tags`).
-The *Publish image* workflow runs the tests and pushes `ghcr.io/steiner-dominik/vmware-broadcast-monitor:<version>`
-and `:latest`.
+Dependencies live in `pyproject.toml` and are locked in `uv.lock`; Dependabot keeps
+them current and patch/minor updates merge automatically once CI is green.
+
+To release: merge everything to `main`, then
+`gh release create 2026.12.0 --generate-notes --title 2026.12.0`.
+
+## ❤️ Support the project
+
+If VMware Broadcast Monitor is useful to you, you can support its development:
+
+- [GitHub Sponsors](https://github.com/sponsors/steiner-dominik)
+- [Ko-fi](https://ko-fi.com/dominik_steiner)
+- [Buy Me a Coffee](https://buymeacoffee.com/dominik.st)
+
+## 📄 License
+
+[MIT](LICENSE)
+
+## ⚖️ Disclaimer
+
+**This project is not affiliated with, endorsed by, or sponsored by Broadcom Inc. or
+VMware.** All product names, trademarks and registered trademarks are property of their
+respective owners.
+
+This software is provided "as is" and without any warranty. Use at your own risk.
